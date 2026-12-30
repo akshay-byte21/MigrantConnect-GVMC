@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Building2, Plus, FileText, MapPin, Upload } from 'lucide-react';
 import axios from 'axios';
+import { apiUrl, fileUrl } from '../../config/api';
 
 const MyProperties = () => {
   const [properties, setProperties] = useState([]);
@@ -19,7 +20,7 @@ const MyProperties = () => {
     try {
       const currentUser = JSON.parse(localStorage.getItem('currentUser'));
       // We need to fetch all landlords and find the current one to get updated properties list
-      const res = await axios.get('http://localhost:5000/api/landlord/all');
+      const res = await axios.get(apiUrl('/api/landlord/all'));
       const landlord = res.data.data.find(l => l.headOfFamily.phone === currentUser.headOfFamily.phone);
       if (landlord && landlord.propertiesList) {
         setProperties(landlord.propertiesList);
@@ -51,7 +52,7 @@ const MyProperties = () => {
       data.append('propAddress', formData.propAddress);
       data.append('propertyDocument', file);
 
-      await axios.post('http://localhost:5000/api/landlord/properties', data, {
+      await axios.post(apiUrl('/api/landlord/properties'), data, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
       
@@ -122,7 +123,7 @@ const MyProperties = () => {
                 
                 {prop.documentUrl && (
                   <a 
-                    href={`http://localhost:5000${prop.documentUrl}`} 
+                    href={fileUrl(prop.documentUrl)} 
                     target="_blank" 
                     rel="noreferrer"
                     className="flex items-center gap-2 text-sm text-primary-600 hover:text-primary-700 hover:underline pt-2"

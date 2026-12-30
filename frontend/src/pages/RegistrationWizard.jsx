@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import MapPicker from '../components/MapPicker';
 import axios from 'axios';
+import { apiUrl } from '../config/api';
 
 const steps = [
   { id: 1, name: 'Personal Details', icon: User },
@@ -136,7 +137,7 @@ const RegistrationWizard = () => {
       if (formData.documents.rentalAgreement) formDataToSend.append('rentalAgreement', formData.documents.rentalAgreement);
       if (formData.documents.photo) formDataToSend.append('photo', formData.documents.photo);
 
-      const response = await axios.post('http://localhost:5000/api/families/register', formDataToSend, {
+      const response = await axios.post(apiUrl('/api/families/register'), formDataToSend, {
         headers: {
           'Content-Type': 'multipart/form-data'
         }

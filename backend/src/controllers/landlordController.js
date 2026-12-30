@@ -1,36 +1,58 @@
-import { readDB, writeDB } from '../utils/db.js';
+import {
+  getSupabase,
+  uploadToStorage,
+  toFamilyDTO,
+  toLandlordDTO,
+  findPhoneAcrossCollections,
+} from '../utils/supabase.js';
 
 export const getTenants = async (req, res) => {
   try {
     const { phone } = req.params;
-    const db = readDB();
-    
-    // Find families where current landlordPhone matches, OR historical landlordPhone matches
+    const supabase = getSupabase();
+
+    // Fetch current tenants via indexed column + families that may have historical record
+    const [currentRes, historyRes] = await Promise.all([
+      supabase.from('families').select('*').eq('landlord_phone', phone),
+      supabase
+        .from('families')
+        .select('*')
+        .contains('rental_history', [{ rentalDetails: { landlordPhone: phone } }]),
+    ]);
+
+    if (currentRes.error) throw currentRes.error;
+    if (historyRes.error) throw historyRes.error;
+
+    const currentIds = new Set();
     const tenants = [];
-    
-    db.families.forEach(f => {
-      // Check current
-      if (f.rentalDetails && f.rentalDetails.landlordPhone === phone) {
-        tenants.push({ ...f, isPastTenant: false });
-      } 
-      // Check history
-      else if (f.rentalHistory && f.rentalHistory.length > 0) {
-        const pastRecord = f.rentalHistory.find(h => h.rentalDetails && h.rentalDetails.landlordPhone === phone);
-        if (pastRecord) {
-          tenants.push({
-            ...f,
-            rentalDetails: pastRecord.rentalDetails,
-            documents: pastRecord.documents,
-            landlordVerificationStatus: pastRecord.landlordVerificationStatus,
-            isPastTenant: true,
-            transferredAt: pastRecord.transferredAt
-          });
-        }
+
+    for (const row of currentRes.data || []) {
+      currentIds.add(row.id);
+      const dto = await toFamilyDTO(row);
+      tenants.push({ ...dto, isPastTenant: false });
+    }
+
+    for (const row of historyRes.data || []) {
+      if (currentIds.has(row.id)) continue;
+      const dto = await toFamilyDTO(row);
+      const pastRecord = dto.rentalHistory.find(
+        (h) => h.rentalDetails?.landlordPhone === phone
+      );
+      if (pastRecord) {
+        tenants.push({
+          ...dto,
+          rentalDetails: pastRecord.rentalDetails,
+          documents: pastRecord.documents,
+          landlordVerificationStatus: pastRecord.landlordVerificationStatus,
+          isPastTenant: true,
+          transferredAt: pastRecord.transferredAt,
+        });
       }
-    });
+    }
 
     res.json({ status: 'success', data: tenants });
   } catch (error) {
+    console.error('[getTenants]', error);
     res.status(500).json({ status: 'error', message: error.message });
   }
 };
@@ -38,32 +60,31 @@ export const getTenants = async (req, res) => {
 export const verifyTenant = async (req, res) => {
   try {
     const { familyId, status } = req.body;
-    
+
     if (!['Verified', 'Rejected'].includes(status)) {
       return res.status(400).json({ status: 'error', message: 'Invalid status' });
     }
 
-    const db = readDB();
-    const familyIndex = db.families.findIndex(f => f.id === familyId);
-    
-    if (familyIndex === -1) {
+    const supabase = getSupabase();
+    const { data: updated, error } = await supabase
+      .from('families')
+      .update({ landlord_verification_status: status })
+      .eq('id', familyId)
+      .select('*')
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!updated) {
       return res.status(404).json({ status: 'error', message: 'Family not found' });
     }
-    
-    // Update verification status specifically for landlord verification
-    db.families[familyIndex] = {
-      ...db.families[familyIndex],
-      landlordVerificationStatus: status
-    };
-    
-    writeDB(db);
-    
+
     res.json({
       status: 'success',
       message: `Tenant has been ${status.toLowerCase()}`,
-      data: db.families[familyIndex]
+      data: await toFamilyDTO(updated),
     });
   } catch (error) {
+    console.error('[verifyTenant]', error);
     res.status(500).json({ status: 'error', message: error.message });
   }
 };
@@ -71,12 +92,13 @@ export const verifyTenant = async (req, res) => {
 export const registerLandlord = async (req, res) => {
   try {
     const { name, phone, dob, email } = req.body;
-    
+
     if (!name || !phone || !dob || !email) {
-      return res.status(400).json({ status: 'error', message: 'Missing required fields' });
+      return res
+        .status(400)
+        .json({ status: 'error', message: 'Missing required fields' });
     }
 
-    // Age validation
     const birthDate = new Date(dob);
     const today = new Date();
     let age = today.getFullYear() - birthDate.getFullYear();
@@ -84,43 +106,53 @@ export const registerLandlord = async (req, res) => {
     if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
       age--;
     }
-    
+
     if (age < 18) {
-      return res.status(400).json({ status: 'error', message: 'You must be at least 18 years old to register as a landlord.' });
+      return res.status(400).json({
+        status: 'error',
+        message: 'You must be at least 18 years old to register as a landlord.',
+      });
     }
 
-    const db = readDB();
-
-    // Check if phone already exists in any collection
-    const inFamilies = db.families.some(f => f.headOfFamily.phone === phone);
-    const inLandlords = db.landlords.some(l => l.headOfFamily.phone === phone);
-    const inOfficials = db.officials.some(o => o.headOfFamily.phone === phone);
-
-    if (inFamilies) {
-      return res.status(409).json({ status: 'error', message: 'You are already registered as a Migrant User. A user cannot be a landlord.', role: 'migrant' });
+    const exists = await findPhoneAcrossCollections(phone);
+    if (exists.inFamilies) {
+      return res.status(409).json({
+        status: 'error',
+        message: 'You are already registered as a Migrant User. A user cannot be a landlord.',
+        role: 'migrant',
+      });
     }
-    
-    if (inLandlords || inOfficials) {
-      return res.status(409).json({ status: 'error', message: 'Mobile number already exists as a Landlord or Official! Please login directly.', role: 'landlord' });
+    if (exists.inLandlords || exists.inOfficials) {
+      return res.status(409).json({
+        status: 'error',
+        message: 'Mobile number already exists as a Landlord or Official! Please login directly.',
+        role: 'landlord',
+      });
     }
 
-    const newLandlord = {
+    const newLandlordRow = {
       id: `LND${Math.floor(Math.random() * 1000000)}`,
-      headOfFamily: {
-        name,
-        phone,
-        dob,
-        email
-      },
-      propertiesList: [], // Start with empty properties array
-      createdAt: new Date().toISOString()
+      phone,
+      head_of_family: { name, phone, dob, email },
+      properties_list: [],
     };
 
-    db.landlords.push(newLandlord);
-    writeDB(db);
+    const supabase = getSupabase();
+    const { data: created, error } = await supabase
+      .from('landlords')
+      .insert(newLandlordRow)
+      .select('*')
+      .single();
 
-    res.status(201).json({ status: 'success', data: newLandlord, message: 'Registration successful. You can now login.' });
+    if (error) throw error;
+
+    res.status(201).json({
+      status: 'success',
+      data: await toLandlordDTO(created),
+      message: 'Registration successful. You can now login.',
+    });
   } catch (error) {
+    console.error('[registerLandlord]', error);
     res.status(500).json({ status: 'error', message: error.message });
   }
 };
@@ -130,44 +162,73 @@ export const addProperty = async (req, res) => {
     const { landlordPhone, propName, propType, propAddress } = req.body;
 
     if (!landlordPhone || !propName || !propAddress || !req.file) {
-      return res.status(400).json({ status: 'error', message: 'Missing required fields or document' });
+      return res.status(400).json({
+        status: 'error',
+        message: 'Missing required fields or document',
+      });
     }
 
-    const db = readDB();
-    const landlordIndex = db.landlords.findIndex(l => l.headOfFamily.phone === landlordPhone);
+    const supabase = getSupabase();
+    const { data: landlord, error: fetchError } = await supabase
+      .from('landlords')
+      .select('*')
+      .eq('phone', landlordPhone)
+      .maybeSingle();
 
-    if (landlordIndex === -1) {
-      return res.status(404).json({ status: 'error', message: 'Landlord not found' });
+    if (fetchError) throw fetchError;
+    if (!landlord) {
+      return res
+        .status(404)
+        .json({ status: 'error', message: 'Landlord not found' });
     }
+
+    const storagePath = await uploadToStorage(req.file, 'properties');
 
     const newProperty = {
       id: `PROP${Date.now()}`,
       name: propName,
       type: propType || 'Apartment',
       address: propAddress,
-      documentUrl: `/uploads/properties/${req.file.filename}`,
+      documentUrl: storagePath,
       verificationStatus: 'Wait',
-      createdAt: new Date().toISOString()
+      createdAt: new Date().toISOString(),
     };
 
-    if (!db.landlords[landlordIndex].propertiesList) {
-      db.landlords[landlordIndex].propertiesList = [];
-    }
+    const propertiesList = Array.isArray(landlord.properties_list)
+      ? [...landlord.properties_list, newProperty]
+      : [newProperty];
 
-    db.landlords[landlordIndex].propertiesList.push(newProperty);
-    writeDB(db);
+    const { error: updateError } = await supabase
+      .from('landlords')
+      .update({ properties_list: propertiesList })
+      .eq('id', landlord.id);
 
-    res.status(201).json({ status: 'success', data: newProperty });
+    if (updateError) throw updateError;
+
+    const dto = await toLandlordDTO({ ...landlord, properties_list: [newProperty] });
+    res.status(201).json({ status: 'success', data: dto.propertiesList[0] });
   } catch (error) {
+    console.error('[addProperty]', error);
     res.status(500).json({ status: 'error', message: error.message });
   }
 };
 
 export const getLandlords = async (req, res) => {
   try {
-    const db = readDB();
-    res.json({ status: 'success', data: db.landlords });
+    const supabase = getSupabase();
+    const { data, error } = await supabase
+      .from('landlords')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    const landlords = await Promise.all(
+      (data || []).map((row) => toLandlordDTO(row))
+    );
+    res.json({ status: 'success', data: landlords });
   } catch (error) {
+    console.error('[getLandlords]', error);
     res.status(500).json({ status: 'error', message: error.message });
   }
 };
@@ -180,24 +241,46 @@ export const verifyLandlordProperty = async (req, res) => {
       return res.status(400).json({ status: 'error', message: 'Invalid status' });
     }
 
-    const db = readDB();
-    const landlordIndex = db.landlords.findIndex(l => l.id === landlordId);
+    const supabase = getSupabase();
+    const { data: landlord, error: fetchError } = await supabase
+      .from('landlords')
+      .select('*')
+      .eq('id', landlordId)
+      .maybeSingle();
 
-    if (landlordIndex === -1) {
-      return res.status(404).json({ status: 'error', message: 'Landlord not found' });
+    if (fetchError) throw fetchError;
+    if (!landlord) {
+      return res
+        .status(404)
+        .json({ status: 'error', message: 'Landlord not found' });
     }
 
-    const propertyIndex = db.landlords[landlordIndex].propertiesList?.findIndex(p => p.id === propertyId);
-    
-    if (propertyIndex === undefined || propertyIndex === -1) {
-      return res.status(404).json({ status: 'error', message: 'Property not found' });
+    const propertiesList = Array.isArray(landlord.properties_list)
+      ? [...landlord.properties_list]
+      : [];
+    const propertyIndex = propertiesList.findIndex((p) => p.id === propertyId);
+
+    if (propertyIndex === -1) {
+      return res
+        .status(404)
+        .json({ status: 'error', message: 'Property not found' });
     }
 
-    db.landlords[landlordIndex].propertiesList[propertyIndex].verificationStatus = status;
-    writeDB(db);
+    propertiesList[propertyIndex] = {
+      ...propertiesList[propertyIndex],
+      verificationStatus: status,
+    };
+
+    const { error: updateError } = await supabase
+      .from('landlords')
+      .update({ properties_list: propertiesList })
+      .eq('id', landlordId);
+
+    if (updateError) throw updateError;
 
     res.json({ status: 'success', message: `Property marked as ${status}` });
   } catch (error) {
+    console.error('[verifyLandlordProperty]', error);
     res.status(500).json({ status: 'error', message: error.message });
   }
 };

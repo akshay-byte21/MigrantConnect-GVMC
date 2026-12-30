@@ -1,23 +1,32 @@
 import express from 'express';
-import { getTenants, verifyTenant, registerLandlord, addProperty, getLandlords, verifyLandlordProperty } from '../controllers/landlordController.js';
 import multer from 'multer';
-import path from 'path';
-import fs from 'fs';
+import {
+  getTenants,
+  verifyTenant,
+  registerLandlord,
+  addProperty,
+  getLandlords,
+  verifyLandlordProperty,
+} from '../controllers/landlordController.js';
 
-// Setup multer for document uploads
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    const uploadDir = 'uploads/properties';
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
+const ALLOWED_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'application/pdf',
+]);
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+  fileFilter: (req, file, cb) => {
+    if (ALLOWED_MIME_TYPES.has(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only JPG, PNG, WebP images and PDF files are allowed.'));
     }
-    cb(null, uploadDir);
   },
-  filename: (req, file, cb) => {
-    cb(null, `prop-${Date.now()}${path.extname(file.originalname)}`);
-  }
 });
-const upload = multer({ storage });
 
 const router = express.Router();
 

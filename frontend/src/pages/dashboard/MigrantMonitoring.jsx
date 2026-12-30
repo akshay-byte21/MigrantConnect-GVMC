@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Users, Search, MapPin, Phone, FileText, History, Building2 } from 'lucide-react';
 import axios from 'axios';
+import { apiUrl, fileUrl } from '../../config/api';
 
 const MigrantMonitoring = () => {
   const [migrants, setMigrants] = useState([]);
@@ -8,12 +9,12 @@ const MigrantMonitoring = () => {
   const [selectedMigrantHistory, setSelectedMigrantHistory] = useState(null);
 
   const viewDoc = (url) => {
-    if(url) window.open(`http://localhost:5000${url}`, '_blank');
+    if(url) window.open(fileUrl(url), '_blank');
   };
 
   const handleUpdateStatus = async (id, status) => {
     try {
-      const response = await axios.put(`http://localhost:5000/api/families/${id}`, {
+      const response = await axios.put(apiUrl(`/api/families/${id}`), {
         verificationStatus: status
       });
       if (response.data.status === 'success') {
@@ -28,7 +29,7 @@ const MigrantMonitoring = () => {
 
   const fetchMigrants = async () => {
     try {
-      const res = await axios.get('http://localhost:5000/api/families');
+      const res = await axios.get(apiUrl('/api/families'));
       setMigrants(res.data.data);
     } catch (err) {
       console.error("Failed to fetch migrants", err);

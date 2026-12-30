@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Download, FileText } from 'lucide-react';
+import { apiUrl } from '../../config/api';
 
 const ReportsDashboard = () => {
   const [families, setFamilies] = useState([]);
@@ -9,7 +10,7 @@ const ReportsDashboard = () => {
   useEffect(() => {
     const fetchFamilies = async () => {
       try {
-        const response = await axios.get('http://localhost:5000/api/families');
+        const response = await axios.get(apiUrl('/api/families'));
         if (response.data.status === 'success') {
           setFamilies(response.data.data);
         }

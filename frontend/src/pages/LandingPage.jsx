@@ -15,6 +15,7 @@ import {
   TrendingUp,
   Activity
 } from 'lucide-react';
+import { apiUrl } from '../config/api';
 
 const Navbar = () => {
   const getCookie = (name) => {
@@ -182,7 +183,7 @@ const Stats = () => {
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const response = await axios.get('http://localhost:5000/api/families/stats');
+        const response = await axios.get(apiUrl('/api/families/stats'));
         if (response.data.status === 'success') {
           setStats(response.data.data);
         }

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Building2, Search, CheckCircle, XCircle, FileText, MapPin } from 'lucide-react';
 import axios from 'axios';
+import { apiUrl, fileUrl } from '../../config/api';
 
 const LandlordMonitoring = () => {
   const [landlords, setLandlords] = useState([]);
@@ -8,7 +9,7 @@ const LandlordMonitoring = () => {
 
   const fetchLandlords = async () => {
     try {
-      const res = await axios.get('http://localhost:5000/api/landlord/all');
+      const res = await axios.get(apiUrl('/api/landlord/all'));
       setLandlords(res.data.data);
     } catch (err) {
       console.error("Failed to fetch landlords", err);
@@ -23,7 +24,7 @@ const LandlordMonitoring = () => {
 
   const handleVerify = async (landlordId, propertyId, status) => {
     try {
-      await axios.post('http://localhost:5000/api/landlord/verify-property', {
+      await axios.post(apiUrl('/api/landlord/verify-property'), {
         landlordId,
         propertyId,
         status
@@ -94,7 +95,7 @@ const LandlordMonitoring = () => {
                       </div>
 
                       <a 
-                        href={`http://localhost:5000${prop.documentUrl}`} 
+                        href={fileUrl(prop.documentUrl)} 
                         target="_blank" 
                         rel="noreferrer"
                         className="flex items-center justify-center gap-2 w-full py-2 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 transition-colors mb-3"

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Building2, UserCircle, Smartphone, Calendar, Mail, ArrowRight, ArrowLeft, ShieldCheck } from 'lucide-react';
 import axios from 'axios';
+import { apiUrl } from '../config/api';
 
 const LandlordRegistration = () => {
   const navigate = useNavigate();
@@ -35,7 +36,7 @@ const LandlordRegistration = () => {
     setLoading(true);
     
     try {
-      await axios.post('http://localhost:5000/api/landlord/register', formData);
+      await axios.post(apiUrl('/api/landlord/register'), formData);
       alert('Landlord registration successful! You can now login.');
       navigate('/');
     } catch (err) {

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { User, MapPin, Briefcase, Users } from 'lucide-react';
+import { apiUrl } from '../../config/api';
 
 const Profile = () => {
   const [userData, setUserData] = useState(null);
@@ -39,7 +40,7 @@ const Profile = () => {
         }
       };
 
-      const response = await axios.put(`http://localhost:5000/api/families/${userData.id}`, updatedData);
+      const response = await axios.put(apiUrl(`/api/families/${userData.id}`), updatedData);
       
       setUserData(response.data.data);
       localStorage.setItem('currentUser', JSON.stringify(response.data.data));

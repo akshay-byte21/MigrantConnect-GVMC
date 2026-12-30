@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { FileText, Users, HeartPulse, ShieldCheck, MapPin, Plus, Download, AlertCircle, Calendar, ArrowRight, BookOpen, Gift, Activity, Upload, Eye } from 'lucide-react';
 import axios from 'axios';
+import { apiUrl, fileUrl } from '../../config/api';
 
 const MigrantDashboard = () => {
   const [activeModal, setActiveModal] = useState(null);
@@ -16,7 +17,7 @@ const MigrantDashboard = () => {
   const handleApply = async (serviceName) => {
     try {
       const selectedMember = document.getElementById('member-select').value;
-      const response = await axios.post(`http://localhost:5000/api/families/${userData.id}/services`, {
+      const response = await axios.post(apiUrl(`/api/families/${userData.id}/services`), {
         serviceName,
         memberName: selectedMember
       });
@@ -54,7 +55,7 @@ const MigrantDashboard = () => {
       formDataToSend.append('rentalAgreement', transferData.rentalAgreement);
       formDataToSend.append('photo', transferData.photo);
 
-      const response = await axios.post(`http://localhost:5000/api/families/${userData.id}/transfer`, formDataToSend, {
+      const response = await axios.post(apiUrl(`/api/families/${userData.id}/transfer`), formDataToSend, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
 
@@ -68,7 +69,7 @@ const MigrantDashboard = () => {
   };
 
   const viewDoc = (url) => {
-    if(url) window.open(`http://localhost:5000${url}`, '_blank');
+    if(url) window.open(fileUrl(url), '_blank');
   };
 
   const Modal = ({ title, description, onClose, onApply }) => (

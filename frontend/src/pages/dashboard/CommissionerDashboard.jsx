@@ -9,6 +9,7 @@ import {
   BarChart, Bar, Legend, PieChart as RePieChart, Pie, Cell
 } from 'recharts';
 import HeatMap from '../../components/HeatMap';
+import { apiUrl } from '../../config/api';
 
 // Removed static data
 const COLORS = ['#8b5cf6', '#14b8a6', '#f59e0b', '#ef4444', '#3b82f6', '#ec4899', '#84cc16'];
@@ -22,7 +23,7 @@ const CommissionerDashboard = () => {
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const response = await axios.get('http://localhost:5000/api/families/stats');
+        const response = await axios.get(apiUrl('/api/families/stats'));
         if (response.data.status === 'success') {
           setStats(response.data.data);
         }

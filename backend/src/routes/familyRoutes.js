@@ -1,35 +1,39 @@
 import express from 'express';
 import multer from 'multer';
-import fs from 'fs';
-import path from 'path';
-import { registerFamily, getFamilies, getDashboardStats, updateFamily, transferHouse, applyForService } from '../controllers/familyController.js';
+import {
+  registerFamily,
+  getFamilies,
+  getDashboardStats,
+  updateFamily,
+  transferHouse,
+  applyForService,
+} from '../controllers/familyController.js';
 
 const router = express.Router();
 
-// Configure Multer
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    const dir = 'uploads/';
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-    cb(null, dir);
-  },
-  filename: function (req, file, cb) {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, uniqueSuffix + path.extname(file.originalname));
-  }
-});
+const ALLOWED_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'application/pdf',
+]);
 
-const upload = multer({ 
-  storage: storage,
+const upload = multer({
+  storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+  fileFilter: (req, file, cb) => {
+    if (ALLOWED_MIME_TYPES.has(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only JPG, PNG, WebP images and PDF files are allowed.'));
+    }
+  },
 });
 
 const uploadFields = upload.fields([
   { name: 'aadhaar', maxCount: 1 },
   { name: 'rentalAgreement', maxCount: 1 },
-  { name: 'photo', maxCount: 1 }
+  { name: 'photo', maxCount: 1 },
 ]);
 
 router.post('/register', uploadFields, registerFamily);

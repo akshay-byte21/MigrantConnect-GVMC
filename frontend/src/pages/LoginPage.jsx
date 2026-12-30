@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Building2, UserCircle, KeyRound, ShieldCheck, Smartphone, Send, ArrowRight } from 'lucide-react';
 import axios from 'axios';
+import { apiUrl } from '../config/api';
 
 const LoginPage = () => {
   const [activeTab, setActiveTab] = useState('migrant');
@@ -16,7 +17,7 @@ const LoginPage = () => {
     e.preventDefault();
     if (!otpSent) {
       try {
-        const response = await axios.post('http://localhost:5000/api/auth/login', { phone: mobileNumber, role: activeTab });
+        const response = await axios.post(apiUrl('/api/auth/login'), { phone: mobileNumber, role: activeTab });
         // The backend returns the OTP in response.data.data.otp for simulation
         const simulatedOtp = response.data.data.otp;
         setOtpSent(true);
@@ -32,7 +33,7 @@ const LoginPage = () => {
       }
     } else {
       try {
-        const response = await axios.post('http://localhost:5000/api/auth/verify', { phone: mobileNumber, otp, role: activeTab });
+        const response = await axios.post(apiUrl('/api/auth/verify'), { phone: mobileNumber, otp, role: activeTab });
         setUserData(response.data.data);
         localStorage.setItem('currentUser', JSON.stringify(response.data.data));
         

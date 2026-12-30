@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Building2, Users, FileCheck, MapPin, Search, FileText } from 'lucide-react';
 import axios from 'axios';
+import { apiUrl, fileUrl } from '../../config/api';
 
 const LandlordDashboard = () => {
   const [tenants, setTenants] = useState([]);
@@ -11,7 +12,7 @@ const LandlordDashboard = () => {
     const fetchTenants = async () => {
       try {
         if (currentUser?.headOfFamily?.phone) {
-          const res = await axios.get(`http://localhost:5000/api/landlord/tenants/${currentUser.headOfFamily.phone}`);
+          const res = await axios.get(apiUrl(`/api/landlord/tenants/${currentUser.headOfFamily.phone}`));
           setTenants(res.data.data);
         }
       } catch (err) {
@@ -25,7 +26,7 @@ const LandlordDashboard = () => {
 
   const handleVerify = async (familyId, status) => {
     try {
-      await axios.post('http://localhost:5000/api/landlord/verify-tenant', { familyId, status });
+      await axios.post(apiUrl('/api/landlord/verify-tenant'), { familyId, status });
       // Update local state
       setTenants(tenants.map(t => t.id === familyId ? { ...t, landlordVerificationStatus: status } : t));
     } catch (err) {
@@ -37,7 +38,7 @@ const LandlordDashboard = () => {
   const verifiedCount = tenants.filter(t => !t.isPastTenant && t.landlordVerificationStatus === 'Verified').length;
 
   const viewDoc = (url) => {
-    if(url) window.open(`http://localhost:5000${url}`, '_blank');
+    if(url) window.open(fileUrl(url), '_blank');
   };
 
   return (

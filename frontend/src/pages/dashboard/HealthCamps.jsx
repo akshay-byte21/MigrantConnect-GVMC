@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { HeartPulse, MapPin, Calendar, Users, CheckCircle2, X } from 'lucide-react';
 import axios from 'axios';
+import { apiUrl } from '../../config/api';
 
 const HEALTH_CAMPS = [
   {
@@ -70,7 +71,7 @@ const HealthCamps = () => {
       }
       updatedUser.eventRegistrations.push(newRegistration);
 
-      await axios.put(`http://localhost:5000/api/families/${userData.id}`, updatedUser);
+      await axios.put(apiUrl(`/api/families/${userData.id}`), updatedUser);
       
       localStorage.setItem('currentUser', JSON.stringify(updatedUser));
       setUserData(updatedUser);

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { HeartPulse, Home, FileText, CreditCard, Shield, CheckCircle2, X } from 'lucide-react';
 import axios from 'axios';
+import { apiUrl } from '../../config/api';
 
 const SERVICES = [
   {
@@ -76,7 +77,7 @@ const ServicesBenefits = () => {
       updatedUser.eventRegistrations.push(newRegistration);
 
       // Save to backend
-      await axios.put(`http://localhost:5000/api/families/${userData.id}`, updatedUser);
+      await axios.put(apiUrl(`/api/families/${userData.id}`), updatedUser);
       
       // Update local storage
       localStorage.setItem('currentUser', JSON.stringify(updatedUser));

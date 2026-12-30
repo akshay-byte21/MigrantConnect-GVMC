@@ -1,0 +1,44 @@
+{
+  "nav": {
+    "home": "Home",
+    "services": "Services",
+    "login": "Login / Register",
+    "dashboard": "Dashboard",
+    "myProfile": "My Profile",
+    "myFamily": "My Family",
+    "myRegistrations": "My Registrations",
+    "healthCamps": "Health Camps",
+    "education": "Education Support",
+    "benefits": "Services & Benefits",
+    "logout": "Logout",
+    "language": "Language"
+  },
+  "landing": {
+    "heroTitle": "Empowering Migrant Workers in Visakhapatnam",
+    "heroSubtitle": "A unified platform by GVMC for secure registration, health benefits, education, and direct support for you and your family.",
+    "registerNow": "Register Now",
+    "learnMore": "Learn More",
+    "features": "Key Features",
+    "easyReg": "Easy Registration",
+    "easyRegDesc": "Register your family securely using Aadhaar and mobile verification.",
+    "health": "Health Benefits",
+    "healthDesc": "Access free health camps and medical support across the city.",
+    "education": "Education Support",
+    "educationDesc": "Enroll your children in nearby schools and Anganwadi centers."
+  },
+  "login": {
+    "title": "Welcome Back",
+    "subtitle": "Login to your MigrantConnect account",
+    "mobileNumber": "Mobile Number",
+    "password": "Password",
+    "loginBtn": "Login Securely",
+    "noAccount": "Don't have an account?",
+    "registerHere": "Register here"
+  },
+  "register": {
+    "title": "Family Registration",
+    "subtitle": "Register your family to access GVMC benefits",
+    "next": "Next Step",
+    "submit": "Submit Registration"
+  }
+}
